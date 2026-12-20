@@ -1,6 +1,6 @@
-﻿using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine;
 
+// Deplacement a la premiere personne. Les commandes viennent de GameInput (clavier/souris ou tactile).
 [RequireComponent(typeof(CharacterController))]
 public class FirstPersonController : MonoBehaviour
 {
@@ -10,7 +10,6 @@ public class FirstPersonController : MonoBehaviour
     public float gravity = -20f;
 
     [Header("Regard")]
-    public float mouseSensitivity = 0.1f;
     public float eyeHeight = 1.6f;
     public float maxLookAngle = 85f;
 
@@ -38,8 +37,11 @@ public class FirstPersonController : MonoBehaviour
 
     void Start()
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        if (!GameInput.TouchMode)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 
     void Update()
@@ -51,10 +53,8 @@ public class FirstPersonController : MonoBehaviour
 
     void HandleLook()
     {
-        if (Mouse.current == null || cam == null) return;
-        if (Cursor.lockState != CursorLockMode.Locked) return;
-
-        Vector2 delta = Mouse.current.delta.ReadValue() * mouseSensitivity;
+        if (cam == null || !GameInput.Active) return;
+        Vector2 delta = GameInput.Look;
         transform.Rotate(0f, delta.x, 0f);
         pitch = Mathf.Clamp(pitch - delta.y, -maxLookAngle, maxLookAngle);
         cam.localRotation = Quaternion.Euler(pitch, 0f, 0f);
@@ -62,21 +62,8 @@ public class FirstPersonController : MonoBehaviour
 
     void HandleMove()
     {
-        Vector2 input = Vector2.zero;
-        bool running = false;
-
-        Keyboard kb = Keyboard.current;
-        if (kb != null)
-        {
-            if (kb.wKey.isPressed) input.y += 1f;
-            if (kb.sKey.isPressed) input.y -= 1f;
-            if (kb.dKey.isPressed) input.x += 1f;
-            if (kb.aKey.isPressed) input.x -= 1f;
-            running = kb.leftShiftKey.isPressed;
-        }
-
-        input = Vector2.ClampMagnitude(input, 1f);
-        float speed = running ? runSpeed : walkSpeed;
+        Vector2 input = GameInput.Active ? GameInput.Move : Vector2.zero;
+        float speed = GameInput.Run ? runSpeed : walkSpeed;
         Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
 
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
@@ -88,15 +75,21 @@ public class FirstPersonController : MonoBehaviour
 
     void HandleCursor()
     {
-        Keyboard kb = Keyboard.current;
+        if (GameInput.TouchMode)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+        UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
         if (kb != null && kb.escapeKey.wasPressedThisFrame)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-
-        Mouse mouse = Mouse.current;
-        if (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+        UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
+        if (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked
+            && (ScratchTicket.Instance == null || !ScratchTicket.Instance.IsBusy))
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;

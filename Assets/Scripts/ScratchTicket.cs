@@ -529,7 +529,7 @@ public class ScratchTicket : MonoBehaviour
         List<int> grid = new List<int>();
         prize = 0;
         float luck = HeartRate.Instance != null ? HeartRate.Instance.LuckMultiplier : 1f;
-        if (Random.value < Mathf.Min(0.6f, TicketCatalog.WinChance * luck))
+        if (Random.value < TicketCatalog.WinChance * (1f + (luck - 1f) * 0.2f))
         {
             prize = values[WeightedIndex(luck)];
             for (int i = 0; i < 3; i++) grid.Add(prize);
@@ -557,7 +557,7 @@ public class ScratchTicket : MonoBehaviour
         float total = 0f;
         for (int i = 0; i < n; i++)
         {
-            w[i] = TicketCatalog.Weights[i] * Mathf.Pow(luck, i * 0.5f);
+            w[i] = TicketCatalog.Weights[i] * Mathf.Pow(luck, i * 0.12f);   // equilibre : ~0.8x le prix au calme, ~1.45x au max (mais risque d'arret)
             total += w[i];
         }
         float roll = Random.value * total;

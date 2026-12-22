@@ -29,7 +29,8 @@ public class PlayerInteractor : MonoBehaviour
         bool holding = PlayerHands.Instance != null && PlayerHands.Instance.Holding;
         if (cam != null && !busy && !catching && GameInput.Active)
         {
-            Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+            Vector3 origin = FirstPersonArms.ThirdPerson ? FirstPersonArms.Instance.EyePosition : cam.transform.position;
+            Ray ray = new Ray(origin, cam.transform.forward);
             // on prend le premier objet (du plus proche au plus loin) qui propose vraiment une action,
             // pour que la caisse ou une zone invisible ne cache pas le vendeur, un article...
             RaycastHit[] hits = Physics.RaycastAll(ray, 4f, ~0, QueryTriggerInteraction.Collide);
@@ -52,11 +53,11 @@ public class PlayerInteractor : MonoBehaviour
         Current = current;
         string p = current != null ? current.Prompt() : null;
         CurrentPrompt = p;
-        promptText.text = string.IsNullOrEmpty(p) ? "" : p.StartsWith("#") ? p.Substring(1) : "F    " + p;
+        promptText.text = string.IsNullOrEmpty(p) ? "" : p.StartsWith("#") ? p.Substring(1) : GameInput.TouchMode ? p : (current.ClickToUse ? "CLIC   " : "F   ") + p;
         crosshair.enabled = !busy;
         crosshair.color = string.IsNullOrEmpty(p) ? new Color(1f, 1f, 1f, 0.55f) : new Color(1f, 0.85f, 0.2f, 0.95f);
 
-        if (current != null && !string.IsNullOrEmpty(p) && !p.StartsWith("#") && GameInput.TakeInteract())
+        if (current != null && !string.IsNullOrEmpty(p) && !p.StartsWith("#") && (GameInput.TakeInteract() || (current.ClickToUse && GameInput.TakePrimary())))
             current.Interact();
     }
 
@@ -72,7 +73,8 @@ public class PlayerInteractor : MonoBehaviour
         s.referenceResolution = new Vector2(1920f, 1080f);
         s.matchWidthOrHeight = 0.5f;
 
-        promptText = HudText.Make(hud.transform, "Action", 40, new Vector2(0.5f, 0f), new Vector2(0f, 230f), TextAnchor.MiddleCenter, Color.white);
+        // le nom de ce qu'on vise, juste sous le viseur (comme KEEP GAMBLING)
+        promptText = HudText.Make(hud.transform, "Action", 28, new Vector2(0.5f, 0.5f), new Vector2(0f, -55f), TextAnchor.MiddleCenter, Color.white);
         promptText.text = "";
 
         GameObject ch = new GameObject("Viseur", typeof(RectTransform), typeof(Image));

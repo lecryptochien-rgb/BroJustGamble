@@ -29,6 +29,9 @@ public static class StoreLayout
         new Vector4(-4.5f, 2.5f, 8.1f, 8.8f),
     };
     public static readonly Vector4 Parking = new Vector4(-5f, 5f, -6f, -1.2f);
+    // borne a granite (modele 3D), dans le coin du fond a droite, face au magasin
+    public static readonly Vector3 SlushKiosk = new Vector3(5.5f, 0f, 9.15f);
+    public const float SlushKioskYaw = -90f;
 
     public static readonly Vector3 CartonSpawn = new Vector3(4.7f, 0.3f, 9.3f);             // livraison, au fond
     public static readonly Vector3 DeliveryZone = new Vector3(-4.8f, 0f, 5.0f);             // rayon a remplir

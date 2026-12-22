@@ -420,6 +420,7 @@ public static partial class StoreBuilder
         CustomerManager cm = Object.FindAnyObjectByType<CustomerManager>();
         if (cm == null) cm = sys.AddComponent<CustomerManager>();
         if (Object.FindAnyObjectByType<Objectives>() == null) sys.AddComponent<Objectives>();
+        if (Object.FindAnyObjectByType<RentManager>() == null) sys.AddComponent<RentManager>();
         // modele des clients (le personnage Mixamo du joueur, tete visible, sans HandIK), cache
         Transform models = sys.transform.Find("ModelesClients");
         if (models != null) Object.DestroyImmediate(models.gameObject);
@@ -452,6 +453,8 @@ public static partial class StoreBuilder
             }
         }
         if (p != null && p.GetComponent<PlayerBody>() == null) p.gameObject.AddComponent<PlayerBody>();
+        // bras a la premiere personne accroches a la camera + changement de vue (V)
+        if (p != null && p.GetComponent<FirstPersonArms>() == null) p.gameObject.AddComponent<FirstPersonArms>();
     }
 
     static void PlacePlayer()

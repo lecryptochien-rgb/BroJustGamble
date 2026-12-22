@@ -91,6 +91,8 @@ public class TouchControls : MonoBehaviour
         bRunWas = bRun.pressed;
         GameInput.tRun = runToggle;
         foreach (Btn b in buttons) b.img.color = b.pressed ? new Color(1f, 0.85f, 0.2f, 0.85f) : new Color(0f, 0f, 0f, 0.45f);
+        int act = Inventory.Instance != null ? Inventory.Instance.ActiveIndex : -1;
+        if (act >= 0 && act < 4 && !bSlots[act].pressed) bSlots[act].img.color = new Color(1f, 0.85f, 0.2f, 0.55f);   // l'objet en main
         if (runToggle) bRun.img.color = new Color(0.4f, 0.8f, 1f, 0.75f);
     }
     bool bRunWas;
@@ -117,18 +119,23 @@ public class TouchControls : MonoBehaviour
         bool holding = PlayerHands.Instance != null && PlayerHands.Instance.Holding;
         bool cig = Inventory.Instance != null && Inventory.Instance.HasCigarette;
         bool atm = PlayerInteractor.Current is AtmMachine;
-        bPrimary.label.text = holding ? "LANCER" : cig ? "FUMER" : atm ? "DEPOSER" : ticket ? "GRATTER" : "ACTION";
-        bSecondary.label.text = atm ? "RETIRER" : "BAISSER";
-        bSecondary.visible = ticket || atm;
+        bool item = Inventory.Instance != null && Inventory.Instance.HasActiveItem;
+        bool clickTarget = PlayerInteractor.Current != null && PlayerInteractor.Current.ClickToUse;
+        bPrimary.label.text = holding ? "LANCER" : atm ? "DEPOSER" : ticket ? "GRATTER" : clickTarget ? "PRENDRE" : "ACTION";
+        bSecondary.label.text = atm ? "RETIRER" : ticket ? "BAISSER" : cig ? "TIRER" : "UTILISER";
+        bSecondary.visible = ticket || atm || cig || (item && !holding);
         bSecondary.rt.gameObject.SetActive(bSecondary.visible);
-        bDrop.visible = ticket || holding || cig;
+        bDrop.visible = ticket || holding || cig || item;
         bDrop.rt.gameObject.SetActive(bDrop.visible);
         for (int i = 0; i < 4; i++)
         {
             bool has = Inventory.Instance != null && i < Inventory.Instance.Slots.Count;
             bSlots[i].visible = has;
             bSlots[i].rt.gameObject.SetActive(has);
-            if (has) bSlots[i].label.text = (i + 1) + "\n" + Short(ItemCatalog.Items[Inventory.Instance.Slots[i].item].name);
+            if (has)
+            {
+                bSlots[i].label.text = Short(ItemCatalog.Items[Inventory.Instance.Slots[i].item].name);
+            }
         }
     }
 
@@ -164,6 +171,8 @@ public class TouchControls : MonoBehaviour
         bBreathe.label.text = "RESPIRER";
         bRun = MakeButton("Courir", new Vector2(0f, 0f), new Vector2(130f, 470f), new Vector2(150f, 100f), 26, null);
         bRun.label.text = "COURIR";
+        Btn bView = MakeButton("Vue", new Vector2(1f, 1f), new Vector2(-260f, -200f), new Vector2(130f, 90f), 24, v => GameInput.tView = v);
+        bView.label.text = "VUE";
         for (int i = 0; i < 4; i++)
         {
             int idx = i;

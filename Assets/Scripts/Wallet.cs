@@ -8,8 +8,8 @@ public class Wallet : MonoBehaviour
 {
     public static Wallet Instance { get; private set; }
 
-    public float startMoney = 250f;
-    const int SaveVersion = 2;   // changer ce numero remet l'argent a zero
+    public const float StartCapital = 250f;   // constante : la scene ne peut plus garder une vieille valeur
+    const int SaveVersion = 3;   // changer ce numero remet l'argent a zero
     public float Money { get; private set; }
     public float Bank { get; private set; }
 
@@ -25,10 +25,10 @@ public class Wallet : MonoBehaviour
         if (PlayerPrefs.GetInt("bjg_version", 0) != SaveVersion)
         {
             PlayerPrefs.SetInt("bjg_version", SaveVersion);
-            PlayerPrefs.SetFloat(KeyCash, startMoney);
+            PlayerPrefs.SetFloat(KeyCash, StartCapital);
             PlayerPrefs.SetFloat(KeyBank, 0f);
         }
-        Money = PlayerPrefs.HasKey(KeyCash) ? PlayerPrefs.GetFloat(KeyCash) : startMoney;
+        Money = PlayerPrefs.HasKey(KeyCash) ? PlayerPrefs.GetFloat(KeyCash) : StartCapital;
         Bank = PlayerPrefs.GetFloat(KeyBank, 0f);
         BuildHud();
         Refresh();
@@ -72,6 +72,14 @@ public class Wallet : MonoBehaviour
         Money += amount;
         Refresh();
         return amount;
+    }
+
+    // nouvelle partie apres une expulsion
+    public void ResetRun(float cash)
+    {
+        Money = cash;
+        Bank = 0f;
+        Refresh();
     }
 
     void Save()

@@ -14,8 +14,8 @@ public class PlayerBody : MonoBehaviour
     {
         Instance = this;
         cc = GetComponent<CharacterController>();
-        HandIK ik = GetComponentInChildren<HandIK>();
-        if (ik != null) anim = ik.GetComponent<Animator>();
+        Transform body = transform.Find("Joueur_Mixamo");   // le corps (pas les bras de la camera)
+        if (body != null) anim = body.GetComponent<Animator>();
     }
 
     // Joue un geste. start = ou commencer dans l'animation (0-1), pour sauter la preparation.

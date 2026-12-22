@@ -10,4 +10,6 @@ public abstract class Interactable : MonoBehaviour
     public virtual float Reach => 2.4f;
     // true = on peut l'utiliser meme avec un objet en main (consigne, poubelle...)
     public virtual bool UsableWhileHolding => false;
+    // true = un simple clic suffit (acheter, ramasser), comme dans KEEP GAMBLING ; F marche aussi
+    public virtual bool ClickToUse => false;
 }

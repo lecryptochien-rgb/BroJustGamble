@@ -26,6 +26,7 @@ public class ShelfPickup : Interactable
     readonly List<GameObject> display = new List<GameObject>();
 
     public override float Reach => reach;
+    public override bool ClickToUse => !paidAtPickup;
     bool HasDisplay => shelfY > 0f && !paidAtPickup;
 
     void OnEnable() { All.Add(this); }
@@ -58,7 +59,7 @@ public class ShelfPickup : Interactable
         Inventory inv = Inventory.Instance;
         if (inv == null || taking) return null;
         ItemDef d = ItemCatalog.Items[item];
-        if (inv.IsFull) return "SAC PLEIN";
+        if (inv.IsFull) return "MAINS PLEINES (UTILISE OU LACHE UN OBJET)";
         if (paidAtPickup)
         {
             ClerkAI clerk = ClerkAI.Instance;
@@ -68,7 +69,7 @@ public class ShelfPickup : Interactable
             return "DEMANDER UN " + ItemName + "  (" + d.price.ToString("0.00") + " $)   " + d.effectText;
         }
         if (HasDisplay && stock <= 0) return "RAYON VIDE - LE VENDEUR VA REMPLIR";
-        return "PRENDRE " + ItemName + "  (" + d.price.ToString("0.00") + " $)   " + d.effectText;
+        return ItemName + "  (" + d.price.ToString("0.00") + " $)  -  " + d.effectText;
     }
 
     public override void Interact()
@@ -80,6 +81,8 @@ public class ShelfPickup : Interactable
         if (!paidAtPickup)
         {
             if (HasDisplay && stock <= 0) return;
+            // achat direct, comme dans KEEP GAMBLING : on paie en le prenant
+            if (Wallet.Instance == null || !Wallet.Instance.Pay(d.price)) { inv.Message("PAS ASSEZ D'ARGENT"); return; }
             StartCoroutine(TakeRoutine(b));
             return;
         }
@@ -121,8 +124,8 @@ public class ShelfPickup : Interactable
             Transform t = go.transform;
             Vector3 p0 = t.position;
             Quaternion r0 = t.rotation;
-            Vector3 handLocal = new Vector3(0.12f, -0.12f, 0.36f);
-            Quaternion handRotLocal = Quaternion.Euler(-10f, 165f, 0f);   // etiquette tournee vers soi
+            Vector3 handLocal = new Vector3(0.12f, -0.13f, 0.3f);
+            Quaternion handRotLocal = Quaternion.Euler(0f, -15f, 5f);       // comme l'objet tenu
             float k = 0f;
             while (k < 1f)
             {
@@ -134,20 +137,9 @@ public class ShelfPickup : Interactable
                 t.rotation = Quaternion.Slerp(r0, cam.transform.rotation * handRotLocal, e);
                 yield return null;
             }
-            t.SetParent(cam.transform, true);
-            yield return new WaitForSeconds(0.35f);
-            Vector3 a = t.localPosition;
-            Vector3 down = a + new Vector3(0.05f, -0.35f, -0.05f);
-            k = 0f;
-            while (k < 1f)
-            {
-                k = Mathf.Min(1f, k + Time.deltaTime / 0.25f);
-                t.localPosition = Vector3.Lerp(a, down, k * k);
-                yield return null;
-            }
         }
         Destroy(go);
-        inv.Add(item, false, b);
+        inv.Add(item, true, b);   // il reste dans la main
         taking = false;
     }
 

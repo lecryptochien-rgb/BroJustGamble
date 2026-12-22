@@ -518,6 +518,7 @@ public static partial class StoreBuilder
         BuildTabacWall();
         BuildCaisse();
         BuildHotDog();
+        BuildSlushKiosk();
         BuildFreezer(new Vector3(3.4f, 0f, 5.6f));
         BuildBeerStack(new Vector3(4.05f, 0f, 7.9f));
         BuildChipRack(new Vector3(2.5f, 0f, 7.4f), Vector3.left);
@@ -1564,6 +1565,57 @@ public static partial class StoreBuilder
     }
 
     // ---------- Coin hot-dog / cafe (mur de droite) ----------
+    // Borne a granite : modele 3D genere (Hi3D, allege a 80 000 triangles) + habillage BRO JUST GAMBLE en haute definition
+    const string SlushModel = "Assets/Models/Generated/Borne_granite.glb";
+    const string BrandDir = "Assets/Art/Brand/Borne/";
+
+    static void BuildSlushKiosk()
+    {
+        PlaceSlushKiosk(Group("BorneGranite"), StoreLayout.SlushKiosk, StoreLayout.SlushKioskYaw);
+    }
+
+    static void PlaceSlushKiosk(Transform t, Vector3 floorPos, float yaw)
+    {
+        GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(SlushModel);
+        if (asset == null) { Debug.LogWarning("Borne a granite introuvable : " + SlushModel); return; }
+
+        GameObject go = PrefabUtility.InstantiatePrefab(asset) as GameObject;
+        if (go == null) go = Object.Instantiate(asset);
+        go.name = "Borne_BroJustGamble";
+        go.transform.SetParent(t, false);
+        go.transform.localScale = Vector3.one * 1.88f;                       // 0.98 unite -> 1,85 m de haut
+        go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        go.transform.position = Vector3.zero;
+
+        // habillage colle sur les panneaux (coordonnees du modele, face avant = +z)
+        Renderer body = go.GetComponentInChildren<Renderer>();
+        if (body != null)
+        {
+            Transform m = body.transform;
+            Decal(m, "Bandeau", BrandDir + "Borne_Bandeau.png", new Vector3(-0.032f, 0.4375f, 0.1775f), new Vector2(0.44f, 0.092f), 0.9f);
+            Decal(m, "Ecran", BrandDir + "Borne_Ecran.png", new Vector3(-0.031f, 0.0566f, 0.1972f), new Vector2(0.37f, 0.1785f), 1.1f);
+            Decal(m, "PanneauBas", BrandDir + "Borne_PanneauBas.png", new Vector3(-0.0295f, -0.350f, 0.1845f), new Vector2(0.4455f, 0.193f), 0.25f);
+        }
+
+        if (GetBounds(go, out Bounds b))
+            go.transform.position = floorPos - new Vector3(b.center.x, b.min.y, b.center.z);
+        AddBoundsCollider(go, t);
+    }
+
+    static void Decal(Transform model, string name, string tex, Vector3 modelPos, Vector2 size, float glow)
+    {
+        GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        Object.DestroyImmediate(q.GetComponent<Collider>());
+        q.name = name;
+        q.transform.SetParent(model, false);
+        q.transform.localPosition = new Vector3(-modelPos.x, modelPos.y, modelPos.z);   // glTF -> Unity : x inverse
+        q.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);                   // visible depuis l'avant
+        q.transform.localScale = new Vector3(size.x, size.y, 1f);
+        Renderer r = q.GetComponent<Renderer>();
+        r.sharedMaterial = Mat("Borne_" + name, null, null, Color.white, 0.75f, 0f, glow, tex);
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
     static void BuildHotDog()
     {
         Transform t = Group("CoinHotDog");

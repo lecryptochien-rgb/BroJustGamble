@@ -224,7 +224,7 @@ public class JobManager : MonoBehaviour
         sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         sc.referenceResolution = new Vector2(1920f, 1080f);
         sc.matchWidthOrHeight = 0.5f;
-        jobText = HudText.Make(hud.transform, "Boulot", 36, new Vector2(0.5f, 1f), new Vector2(0f, -60f), TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.25f));
+        jobText = HudText.Make(hud.transform, "Boulot", 36, new Vector2(0.5f, 1f), new Vector2(0f, -125f), TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.25f));
         jobText.text = "";
     }
 }
@@ -305,6 +305,7 @@ public class Coin : Interactable
         transform.GetChild(0).localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(Time.time * 2f)) * 0.004f, 0f);
     }
 
+    public override bool ClickToUse => true;
     public override string Prompt() { return "RAMASSER " + value.ToString("0.00") + " $"; }
 
     public override void Interact()

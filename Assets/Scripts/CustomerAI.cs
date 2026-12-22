@@ -341,7 +341,7 @@ public class CustomerAI : Interactable
             {
                 Vector3 toP = player.position - transform.position;
                 toP.y = 0f;
-                if (toP.magnitude < 0.75f && Vector3.Dot(d.normalized, toP.normalized) > 0.5f)
+                if (toP.magnitude < 1.0f && Vector3.Dot(d.normalized, toP.normalized) > 0.4f)
                 {
                     speedNow = Mathf.MoveTowards(speedNow, 0f, Time.deltaTime * 6f);
                     stuck += Time.deltaTime;

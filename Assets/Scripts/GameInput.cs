@@ -17,7 +17,9 @@ public class GameInput : MonoBehaviour
     public static bool SecondaryDown, SecondaryHeld;  // clic droit / bouton RETOUR
     public static bool DropDown;                      // G / bouton LACHER
     public static bool BreatheHeld;                   // R / bouton RESPIRER
-    public static int SlotDown = -1;                  // 1-4
+    public static int SlotDown = -1;                  // 1-4 : choisir l'objet en main
+    public static int Cycle;
+    public static bool ViewToggleDown;                // V / bouton VUE : 1re ou 3e personne                          // molette : objet suivant / precedent
     public static bool TouchMode;                     // commandes tactiles affichees
 
     // le jeu accepte les commandes (souris capturee, ou tactile)
@@ -29,8 +31,8 @@ public class GameInput : MonoBehaviour
 
     // boutons tactiles (remplis par TouchControls)
     public static Vector2 touchMove, touchLook;
-    public static bool tInteract, tPrimary, tSecondary, tDrop, tBreathe, tRun;
-    static bool ptInteract, ptPrimary, ptSecondary, ptDrop;
+    public static bool tInteract, tPrimary, tSecondary, tDrop, tBreathe, tRun, tView;
+    static bool ptInteract, ptPrimary, ptSecondary, ptDrop, ptView;
     public static int tSlot = -1;
 
     void Awake()
@@ -52,6 +54,8 @@ public class GameInput : MonoBehaviour
         Vector2 lk = Vector2.zero;
         bool run = false, iD = false, iH = false, pD = false, pH = false, sD = false, sH = false, dD = false, br = false;
         int slot = -1;
+        int cycle = 0;
+        bool view = false;
 
         if (kb != null)
         {
@@ -63,6 +67,7 @@ public class GameInput : MonoBehaviour
             iD = kb.fKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame;
             iH = kb.fKey.isPressed || kb.eKey.isPressed;
             dD = kb.gKey.wasPressedThisFrame;
+            view = kb.vKey.wasPressedThisFrame;
             br = kb.rKey.isPressed;
             sD = kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame;
             if (kb.digit1Key.wasPressedThisFrame) slot = 0;
@@ -77,6 +82,8 @@ public class GameInput : MonoBehaviour
             pH = mouse.leftButton.isPressed;
             sD |= mouse.rightButton.wasPressedThisFrame;
             sH = mouse.rightButton.isPressed;
+            float wheel = mouse.scroll.ReadValue().y;
+            if (wheel > 0.1f) cycle = -1; else if (wheel < -0.1f) cycle = 1;
         }
 
         if (TouchMode)
@@ -90,8 +97,9 @@ public class GameInput : MonoBehaviour
             dD |= tDrop && !ptDrop;
             br |= tBreathe;
             if (tSlot >= 0) slot = tSlot;
+            view |= tView && !ptView;
         }
-        ptInteract = tInteract; ptPrimary = tPrimary; ptSecondary = tSecondary; ptDrop = tDrop;
+        ptInteract = tInteract; ptPrimary = tPrimary; ptSecondary = tSecondary; ptDrop = tDrop; ptView = tView;
         tSlot = -1;
         touchLook = Vector2.zero;
 
@@ -104,6 +112,8 @@ public class GameInput : MonoBehaviour
         DropDown = dD;
         BreatheHeld = br;
         SlotDown = slot;
+        Cycle = cycle;
+        ViewToggleDown = view;
     }
 
     // Un appui n'est utilise qu'une fois par image

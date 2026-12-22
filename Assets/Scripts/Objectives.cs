@@ -24,10 +24,10 @@ public class Objectives : MonoBehaviour
     {
         steps = new[]
         {
-            new Step { text = "Prends un ticket dans la vitrine du comptoir (F)", reward = 0f, done = () => ScratchTicket.Instance != null && ScratchTicket.Instance.IsHolding },
+            new Step { text = "Achete un ticket : clic sur la vitrine du comptoir", reward = 0f, done = () => ScratchTicket.Instance != null && ScratchTicket.Instance.IsHolding },
             new Step { text = "Gratte-le : maintiens le clic (ou le doigt) dessus", reward = 0f, done = () => ScratchTicket.Instance != null && ScratchTicket.Instance.Revealed },
             new Step { text = "Scanne-le : appuie sur F pres du comptoir", reward = 2f, done = () => ScratchTicket.Instance != null && !ScratchTicket.Instance.IsHolding },
-            new Step { text = "Fais monter ton coeur au-dessus de 110 BPM (boisson energisante au frigo)", reward = 2f, done = () => HeartRate.Instance != null && HeartRate.Instance.Bpm > 110f },
+            new Step { text = "Achete une boisson energisante au frigo et bois-la (clic droit) : coeur au-dessus de 110", reward = 2f, done = () => HeartRate.Instance != null && HeartRate.Instance.Bpm > 110f },
             new Step { text = "Calme-toi : maintiens R (bouton RESPIRER) pour respirer", reward = 1f, done = () => HeartRate.Instance != null && HeartRate.Instance.Breathing },
             new Step { text = "Mets de l'argent a l'abri : maintiens le clic sur l'ATM pres de l'entree", reward = 3f, done = () => Wallet.Instance != null && Wallet.Instance.Bank > startBank + 0.5f },
             new Step { text = "Parle a un client (F devant lui)", reward = 1f, done = () => talkedToCustomer },

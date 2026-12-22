@@ -41,9 +41,11 @@ public class Inventory : MonoBehaviour
     readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
     readonly Queue<GameObject> litter = new Queue<GameObject>();
 
-    Text[] slotTexts;
-    Image[] slotBgs;
-    Text messageText;
+    Text messageText, hintText;
+    int active = -1;                 // l'article tenu en main (comme dans KEEP GAMBLING)
+    GameObject activeVisual;
+    int activeVisualFor = -2;
+    public int ActiveIndex => active;
     float messageTimer;
     AudioSource sfx;
     AudioClip gulpClip, flickClip, crunchClip, clickClip, fizzClip;
@@ -60,7 +62,19 @@ public class Inventory : MonoBehaviour
 
     Transform heldNow;
     // Point ou la main droite tient l'objet en cours (pour le personnage Mixamo)
-    public Transform Grip => cig != null ? cig.transform : heldNow != null ? heldNow : (PlayerHands.Instance != null ? PlayerHands.Instance.Grip : null);
+    public Transform Grip => cig != null ? cig.transform : heldNow != null ? heldNow
+        : (activeVisual != null && activeVisual.activeSelf ? activeVisual.transform : (PlayerHands.Instance != null ? PlayerHands.Instance.Grip : null));
+    public bool HasActiveItem => active >= 0 && active < slots.Count;
+    public string ActiveName
+    {
+        get
+        {
+            if (!HasActiveItem) return null;
+            Slot s = slots[active];
+            ItemDef d = ItemCatalog.Items[s.item];
+            return d.kind == ItemKind.CigarettePack ? ItemCatalog.CigBrands[s.brand] + " (" + s.cigsLeft + ")" : d.name;
+        }
+    }
 
     public bool IsFull => slots.Count >= capacity;
     public bool HasCigarette => cig != null;
@@ -87,11 +101,11 @@ public class Inventory : MonoBehaviour
 
     public bool Add(int item, bool paid, int brand = 0)
     {
-        if (IsFull) { Message("TON SAC EST PLEIN (4 ARTICLES MAX)"); return false; }
+        if (IsFull) { Message("MAINS PLEINES (4 OBJETS MAX) - UTILISE OU LACHE QUELQUE CHOSE"); return false; }
         Slot s = new Slot { item = item, paid = paid, brand = brand };
         if (ItemCatalog.Items[item].kind == ItemKind.CigarettePack) s.cigsLeft = ItemCatalog.CigarettesPerPack;
         slots.Add(s);
-        Message("+ " + ItemCatalog.Items[item].name + (paid ? "" : "   (A PAYER EN CAISSE)"));
+        active = slots.Count - 1;     // le nouvel objet arrive dans la main
         RefreshHud();
         return true;
     }
@@ -126,7 +140,24 @@ public class Inventory : MonoBehaviour
         Mouse mouse = Mouse.current;
         bool ticketBusy = ScratchTicket.Instance != null && ScratchTicket.Instance.IsHolding;
 
-        if (!busy && GameInput.SlotDown >= 0) Use(GameInput.SlotDown);
+        bool handsBusy = PlayerHands.Instance != null && PlayerHands.Instance.Holding;
+        if (slots.Count > 0)
+        {
+            if (GameInput.SlotDown >= 0 && GameInput.SlotDown < slots.Count) active = GameInput.SlotDown;
+            if (GameInput.Cycle != 0 && !busy) active = ((active < 0 ? 0 : active) + GameInput.Cycle + slots.Count) % slots.Count;
+            if (active >= slots.Count) active = slots.Count - 1;
+            if (active < 0) active = 0;
+        }
+        else active = -1;
+
+        // utiliser / lacher l'objet tenu
+        if (!busy && cig == null && !ticketBusy && !handsBusy && HasActiveItem)
+        {
+            if (GameInput.TakeSecondary()) Use(active);
+            else if (GameInput.TakeDrop()) DropActive();
+        }
+        UpdateActiveVisual(ticketBusy || handsBusy || busy || cig != null || FirstPersonArms.ThirdPerson);
+        UpdateHints(ticketBusy, handsBusy);
 
         if (cig != null)
         {
@@ -136,7 +167,7 @@ public class Inventory : MonoBehaviour
                 cig.transform.localRotation = Quaternion.Slerp(cig.transform.localRotation, Quaternion.Euler(10f, -70f, 15f), Time.deltaTime * 8f);
             }
             if (smoke != null && Random.value < Time.deltaTime * 6f) EmitSmoke(ember.transform.position, Vector3.up * 0.08f, 0.012f, 1);
-            if (!ticketBusy && !puffing && GameInput.TakePrimary()) StartCoroutine(Puff());
+            if (!ticketBusy && !puffing && GameInput.TakeSecondary()) StartCoroutine(Puff());
             if (!ticketBusy && !puffing && GameInput.TakeDrop()) DropCigarette();
         }
     }
@@ -146,7 +177,6 @@ public class Inventory : MonoBehaviour
         if (index >= slots.Count) return;
         Slot s = slots[index];
         ItemDef d = ItemCatalog.Items[s.item];
-        if (!s.paid) { Message("PAIE D'ABORD A LA CAISSE"); return; }
         if (ScratchTicket.Instance != null && ScratchTicket.Instance.IsHolding) { Message("RANGE TON TICKET D'ABORD (SCANNE-LE OU G)"); return; }
         if (PlayerHands.Instance != null && PlayerHands.Instance.Holding) { Message("TU AS DEJA QUELQUE CHOSE EN MAIN (G POUR POSER)"); return; }
         if (cam == null) return;
@@ -155,7 +185,7 @@ public class Inventory : MonoBehaviour
         {
             if (cig != null) { Message("TU FUMES DEJA"); return; }
             s.cigsLeft--;
-            if (s.cigsLeft <= 0) slots.RemoveAt(index);
+            if (s.cigsLeft <= 0) RemoveSlot(index);
             RefreshHud();
             StartCoroutine(LightCigarette(s.brand));
             return;
@@ -164,7 +194,7 @@ public class Inventory : MonoBehaviour
         {
             // pas a manger : on le sort du sac et on l'a en main, pret a etre lance
             if (PlayerHands.Instance == null || !PlayerHands.Instance.CanPick) { Message("TES MAINS SONT OCCUPEES"); return; }
-            slots.RemoveAt(index);
+            RemoveSlot(index);
             RefreshHud();
             GameObject box = BuildHeld(d);
             Throwable th = Throwable.Make(box, d.name);
@@ -172,7 +202,7 @@ public class Inventory : MonoBehaviour
             return;
         }
         if (cig != null) DropCigarette();
-        slots.RemoveAt(index);
+        RemoveSlot(index);
         RefreshHud();
         StartCoroutine(Consume(d));
     }
@@ -186,7 +216,7 @@ public class Inventory : MonoBehaviour
         Transform t = go.transform;
         heldNow = t;
         t.SetParent(cam.transform, false);
-        Vector3 start = handPose + new Vector3(0f, -0.2f, 0f);
+        Vector3 start = handPose + new Vector3(0f, -0.03f, 0f);   // il etait deja dans la main
         Quaternion handRot = Quaternion.Euler(0f, -15f, 5f);
         yield return Move(t, start, handPose, handRot, handRot, 0.3f);
         CanModel can = go.GetComponent<CanModel>();
@@ -374,6 +404,11 @@ public class Inventory : MonoBehaviour
         GameObject go = BuildHeld(ItemCatalog.Items[item]);
         foreach (Collider c in go.GetComponentsInChildren<Collider>()) Destroy(c);
         return go;
+    }
+
+    public void SetLastCigs(int n)
+    {
+        if (slots.Count > 0 && n > 0) slots[slots.Count - 1].cigsLeft = n;
     }
 
     public void PlayPickSound()
@@ -626,22 +661,73 @@ public class Inventory : MonoBehaviour
 
     void RefreshHud()
     {
-        for (int i = 0; i < capacity; i++)
+        activeVisualFor = -2;   // reconstruire l'objet en main
+    }
+
+    void RemoveSlot(int index)
+    {
+        slots.RemoveAt(index);
+        if (active >= slots.Count) active = slots.Count - 1;
+        activeVisualFor = -2;
+    }
+
+    // L'objet tenu est toujours visible dans la main (cache pendant qu'on boit, gratte, fume ou lance)
+    void UpdateActiveVisual(bool hide)
+    {
+        if (cam == null) return;
+        int want = HasActiveItem ? slots[active].item * 1000 + active : -1;
+        if (want != activeVisualFor)
         {
-            if (i < slots.Count)
+            if (activeVisual != null) Destroy(activeVisual);
+            activeVisual = null;
+            activeVisualFor = want;
+            if (want >= 0)
             {
-                Slot s = slots[i];
-                ItemDef d = ItemCatalog.Items[s.item];
-                string label = d.kind == ItemKind.CigarettePack ? ItemCatalog.CigBrands[s.brand] + " (" + s.cigsLeft + ")" : d.name;
-                slotTexts[i].text = (i + 1) + "  " + label + (s.paid ? "" : "\n<size=20><color=#ff5555>NON PAYE - " + d.price.ToString("0.00") + " $</color></size>");
-                slotBgs[i].color = s.paid ? new Color(0f, 0f, 0f, 0.55f) : new Color(0.35f, 0f, 0f, 0.55f);
-            }
-            else
-            {
-                slotTexts[i].text = "<color=#888888>" + (i + 1) + "  vide</color>";
-                slotBgs[i].color = new Color(0f, 0f, 0f, 0.3f);
+                activeVisual = BuildDisplayItem(slots[active].item);
+                activeVisual.transform.SetParent(cam.transform, false);
+                activeVisual.transform.localPosition = handPose + new Vector3(0f, -0.04f, 0f);
+                activeVisual.transform.localRotation = Quaternion.Euler(0f, -15f, 5f);
             }
         }
+        if (activeVisual == null) return;
+        if (activeVisual.activeSelf == hide) activeVisual.SetActive(!hide);
+        if (hide) return;
+        // petit balancement de marche
+        float bob = Mathf.Sin(Time.time * 7f) * 0.004f * GameInput.Move.magnitude;
+        Vector3 target = handPose + new Vector3(0f, bob, 0f);
+        activeVisual.transform.localPosition = Vector3.Lerp(activeVisual.transform.localPosition, target, Time.deltaTime * 10f);
+        activeVisual.transform.localRotation = Quaternion.Slerp(activeVisual.transform.localRotation, Quaternion.Euler(0f, -15f, 5f), Time.deltaTime * 10f);
+    }
+
+    // G : on lache l'objet tenu par terre (on peut le reprendre)
+    void DropActive()
+    {
+        Slot s = slots[active];
+        ItemDef d = ItemCatalog.Items[s.item];
+        GameObject go = BuildHeld(d);
+        go.transform.position = cam.transform.TransformPoint(handPose);
+        go.transform.rotation = cam.transform.rotation;
+        Throwable t = Throwable.Make(go, d.name);
+        t.itemId = s.item;
+        t.itemBrand = s.brand;
+        t.itemCigs = s.cigsLeft;
+        t.Body.linearVelocity = cam.transform.forward * 1.5f + Vector3.up * 0.5f;
+        RemoveSlot(active);
+    }
+
+    // une ligne d'aide en bas, comme dans KEEP GAMBLING (cachee en tactile : les boutons suffisent)
+    void UpdateHints(bool ticketBusy, bool handsBusy)
+    {
+        if (hintText == null) return;
+        string h = "";
+        if (!GameInput.TouchMode)
+        {
+            if (ticketBusy) h = ScratchTicket.Instance.Revealed ? "F  SCANNER        G  POSER" : "CLIC  GRATTER        CLIC DROIT  BAISSER        G  POSER";
+            else if (cig != null) h = "CLIC DROIT  TIRER UNE TAFFE        G  JETER";
+            else if (handsBusy) h = "CLIC  LANCER        G  POSER";
+            else if (HasActiveItem) h = ActiveName + "        CLIC DROIT  UTILISER        G  LACHER" + (slots.Count > 1 ? "        MOLETTE  CHANGER (" + (active + 1) + "/" + slots.Count + ")" : "");
+        }
+        hintText.text = h;
     }
 
     void BuildHud()
@@ -656,27 +742,10 @@ public class Inventory : MonoBehaviour
         s.referenceResolution = new Vector2(1920f, 1080f);
         s.matchWidthOrHeight = 0.5f;
 
-        slotTexts = new Text[capacity];
-        slotBgs = new Image[capacity];
-        for (int i = 0; i < capacity; i++)
-        {
-            GameObject bg = new GameObject("Case" + i, typeof(RectTransform), typeof(Image));
-            bg.transform.SetParent(hud.transform, false);
-            RectTransform r = bg.GetComponent<RectTransform>();
-            r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
-            r.pivot = new Vector2(0f, 0f);
-            r.anchoredPosition = new Vector2(30f + i * 250f, 30f);
-            r.sizeDelta = new Vector2(240f, 80f);
-            slotBgs[i] = bg.GetComponent<Image>();
-            slotBgs[i].raycastTarget = false;
-            Text t = HudText.Make(bg.transform, "Texte", 24, new Vector2(0f, 0.5f), new Vector2(12f, 0f), TextAnchor.MiddleLeft, Color.white);
-            t.supportRichText = true;
-            t.rectTransform.sizeDelta = new Vector2(230f, 80f);
-            slotTexts[i] = t;
-        }
+        hintText = HudText.Make(hud.transform, "Aide", 24, new Vector2(0.5f, 0f), new Vector2(0f, 40f), TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.85f));
+        hintText.text = "";
         messageText = HudText.Make(hud.transform, "Message", 36, new Vector2(0.5f, 0f), new Vector2(0f, 300f), TextAnchor.MiddleCenter, new Color(1f, 0.95f, 0.6f));
         messageText.text = "";
-        RefreshHud();
     }
 
     void BuildAudio()

@@ -242,11 +242,27 @@ public class ClerkAI : MonoBehaviour
     {
         BackToLocomotion();
         target.y = transform.position.y;
+        float blocked = 0f;
         while (true)
         {
             Vector3 d = target - transform.position;
             d.y = 0f;
             if (d.magnitude < 0.05f) break;
+            // il ne te rentre pas dedans : il attend que tu bouges
+            if (player != null && blocked < 4f)
+            {
+                Vector3 toP = player.position - transform.position;
+                toP.y = 0f;
+                if (toP.magnitude < 1.0f && Vector3.Dot(d.normalized, toP.normalized) > 0.4f)
+                {
+                    blocked += Time.deltaTime;
+                    speedNow = Mathf.MoveTowards(speedNow, 0f, Time.deltaTime * 8f);
+                    if (anim != null) anim.SetFloat("Speed", 0f);
+                    if (blocked > 1.2f && blocked - Time.deltaTime <= 1.2f) Say("Pousse-toi, mon gars.", 2f);
+                    yield return null;
+                    continue;
+                }
+            }
             Quaternion look = Quaternion.LookRotation(d);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, look, turnSpeed * Time.deltaTime);
             speedNow = Mathf.MoveTowards(speedNow, walkSpeed, Time.deltaTime * 4f);
@@ -361,6 +377,7 @@ public class ClerkAI : MonoBehaviour
             if (!t.Resting) continue;
             Vector3 p = t.transform.position;
             if (p.y > 0.6f || !(BehindCounter(p) || FrontZone(p))) continue;
+            if (player != null && Vector3.Distance(new Vector3(p.x, 0f, p.z), new Vector3(player.position.x, 0f, player.position.z)) < 1.4f) continue;
             float d = (p - transform.position).sqrMagnitude;
             if (d < bestD) { bestD = d; best = t; }
         }

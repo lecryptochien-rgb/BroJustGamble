@@ -9,7 +9,7 @@ public class CheckoutCounter : Interactable
         if (inv == null) return null;
         int n = inv.UnpaidCount;
         ClerkAI clerk = ClerkAI.Instance;
-        if (n == 0) return "CAISSE  (RIEN A PAYER)";
+        if (n == 0) return null;   // on paie directement en prenant les articles
         if (clerk != null && !clerk.AtRegister) return clerk.Busy ? "LE VENDEUR EST OCCUPE..." : "APPELER LE VENDEUR";
         return "PAYER " + n + " ARTICLE" + (n > 1 ? "S" : "") + "  (" + inv.UnpaidTotal.ToString("0.00") + " $)";
     }

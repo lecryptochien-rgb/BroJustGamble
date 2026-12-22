@@ -12,6 +12,10 @@ public class Throwable : Interactable
     public Owner thrownBy = Owner.None;    // qui l'a lance (pendant le vol)
     public bool held;                       // dans une main
     public string label = "DECHET";
+    // un article lache (pas un dechet) : on le remet dans les mains en le reprenant
+    public int itemId = -1;
+    public int itemBrand;
+    public int itemCigs;
 
     Rigidbody rb;
     float flightTime;
@@ -24,15 +28,29 @@ public class Throwable : Interactable
     void OnDisable() { All.Remove(this); }
 
     public override float Reach => 2.6f;
+    public override bool ClickToUse => true;
 
     public override string Prompt()
     {
-        if (held || PlayerHands.Instance == null || !PlayerHands.Instance.CanPick) return null;
+        if (held) return null;
+        if (itemId >= 0) return "REPRENDRE " + label;
+        if (PlayerHands.Instance == null || !PlayerHands.Instance.CanPick) return null;
         return "RAMASSER " + label;
     }
 
     public override void Interact()
     {
+        if (itemId >= 0)
+        {
+            Inventory inv = Inventory.Instance;
+            if (inv != null && inv.Add(itemId, true, itemBrand))
+            {
+                if (ItemCatalog.Items[itemId].kind == ItemKind.CigarettePack) inv.SetLastCigs(itemCigs);
+                inv.PlayPickSound();
+                Destroy(gameObject);
+            }
+            return;
+        }
         if (PlayerHands.Instance != null) PlayerHands.Instance.Hold(this);
     }
 

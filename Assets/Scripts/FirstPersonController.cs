@@ -32,6 +32,8 @@ public class FirstPersonController : MonoBehaviour
             cam.SetParent(transform);
             cam.localPosition = new Vector3(0f, eyeHeight, 0f);
             cam.localRotation = Quaternion.identity;
+            mainCam.nearClipPlane = 0.03f;   // les mains et l'objet tenu ne sont pas coupes
+            mainCam.fieldOfView = 78f;       // grand angle, comme KEEP GAMBLING
         }
     }
 

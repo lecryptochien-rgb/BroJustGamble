@@ -11,6 +11,8 @@ public class TicketSlot : Interactable
 
     public override float Reach => reach;
 
+    public override bool ClickToUse => true;
+
     public override string Prompt()
     {
         ScratchTicket st = ScratchTicket.Instance;
